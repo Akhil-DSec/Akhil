@@ -10,9 +10,9 @@ Real screenshots captured from each app running live, plus the architecture diag
 
 ### Demo video
 
-Watch the 90-second narrated walkthrough — SOC Sentinel & FinShield running live:
+Watch the 2-minute walkthrough — SOC Sentinel & FinShield running live:
 
-https://github.com/user-attachments/assets/57bfc690-4112-4dda-85d4-71df7d651cbd
+https://github.com/user-attachments/assets/5ef0844b-e5ae-4743-aedc-7595f7facc21
 
 ### SOC Sentinel
 
