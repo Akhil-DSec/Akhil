@@ -8,6 +8,12 @@ Four independent, enterprise-style cybersecurity applications built with Python,
 
 Real screenshots captured from each app running live, plus the architecture diagram for each app.
 
+### Demo video
+
+Watch the 90-second narrated walkthrough — SOC Sentinel & FinShield running live:
+
+https://github.com/user-attachments/assets/57bfc690-4112-4dda-85d4-71df7d651cbd
+
 ### SOC Sentinel
 
 ![SOC Sentinel dashboard](https://raw.githubusercontent.com/Akhil-DSec/soc-sentinel/main/docs/screenshots/dashboard.png)
