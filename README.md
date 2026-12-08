@@ -141,6 +141,14 @@ These are real failures from building and testing the four apps — not producti
 | Vendor stuck at "Approved" and never reached "Onboarded" | `onboarding_status()` treated "Approved" as a terminal state | Fixed the workflow so "Approved" leads to "Onboarded" | 49 tests pass, including the onboarding transition tests |
 | First pytest run: 6 failures | Test expectations were written against guessed seed data instead of the actual seeded figures | Corrected the expectations against the real seeded data (40 assets, 15 vendors, 20 risks, 50 controls) | 49 tests pass on re-run |
 
+### CI (GitHub Actions) — the first runs
+
+When CI was switched on, 4 of 6 repos passed on the first run. The other two failed the same way:
+
+| Failure | Cause | Fix | How it was verified |
+|---|---|---|---|
+| SOC Sentinel 55/56, HealthShield 52/53 on GitHub Actions | `test_cli_exit_codes` called `.venv/bin/python` directly — that path exists on the build machine but not on GitHub's runners, so it crashed with "file not found" | Changed both tests to use `sys.executable` — the Python actually running the tests, wherever that is | Re-ran locally (56 and 53 pass), pushed, and both re-runs passed on GitHub Actions (47s and 48s). All 6 repos green. |
+
 ### What the failures taught
 
 - **Tests catch real bugs, not just typos.** The EnterpriseGuard onboarding bug and the HealthShield pharmacist false positives were logic errors that only showed up when the full dataset ran.
