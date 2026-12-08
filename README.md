@@ -148,6 +148,29 @@ These are real failures from building and testing the four apps — not producti
 - **Thresholds need scenarios that actually cross them.** Twice, a rule did not fire because the test data never reached the threshold. The fix was to make the scenario genuinely exceed it, not to lower the threshold to fit the data.
 - **Failure paths are tested too.** Every app's Splunk HEC client was tested with a dummy token and no Splunk running: connection refused, mode stays SIMULATED, no crash. A failed dependency must degrade safely, not take the app down.
 
+## How a recruiter can verify this is my work
+
+Nothing in this portfolio asks for blind trust. Every claim above can be checked in minutes, on your own machine, without my help:
+
+1. **Run the tests yourself.** Clone any repo, install the requirements, and run the suite — the expected counts are in the table at the top and in each repo's `docs/TEST_RESULTS.md`:
+   ```bash
+   git clone https://github.com/Akhil-DSec/soc-sentinel.git
+   cd soc-sentinel
+   python -m venv .venv && .\.venv\Scripts\Activate.ps1   # Windows
+   pip install -r requirements.txt
+   python -m pytest tests/ -q
+   # expected: 56 passed
+   ```
+   The same pattern works for every repo (FinShield 56, HealthShield 53, EnterpriseGuard 49). If the numbers do not match, the claim is wrong — check the repo's test report and ask me why.
+2. **Run the app yourself.** `streamlit run app.py` in any repo starts a working dashboard with real data from its SQLite database — not screenshots of a dashboard, the dashboard itself.
+3. **Read the build log.** Each repo has `docs/DEVELOPMENT_LOG.md`, a dated record of what was built, in what order, and what changed when a test failed. It reads like a work diary, not a brochure.
+4. **Read the failure log above.** It names real bugs, wrong turns, and fixes. Work nobody did has no failure log.
+5. **Ask me to explain any file.** Each repo's `docs/INTERVIEW_PREP.md` has a 2-minute and a 5-minute walkthrough plus 30 technical Q&A. Pick any file — `src/detection.py`, `src/correlation.py`, `src/risk.py` — and ask me to walk through it live. I can also change any threshold or rule on the spot and show the test result changing.
+6. **Check the automated tests on GitHub.** Each repo runs its pytest suite on GitHub Actions on every push — the badge and the Actions tab show the tests passing on GitHub's own machines, not just on mine.
+7. **Check the commit history.** One honest caveat: the first upload of each repo is a single snapshot commit, because the work was built locally and then uploaded to GitHub. Later changes are committed incrementally — the history after that first commit is the real record of ongoing work.
+
+What I still owe as proof, and I will not pretend otherwise: genuine dashboard screenshots taken on my own PC (this work was built on a headless machine, so none exist yet), my own commits made from my machine, and a short screen-recorded demo of each app. Those are the next steps, listed in each repo's `docs/LIMITATIONS.md` and `docs/FUTURE.md`.
+
 ## What this portfolio is — and is not
 
 - **It is:** four working lab applications with real code, real tests, and real synthetic data, built to demonstrate SOC workflow, detection engineering, fraud monitoring, healthcare security, and third-party risk management to recruiters.
