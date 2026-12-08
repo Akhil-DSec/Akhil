@@ -4,6 +4,30 @@ Four independent, enterprise-style cybersecurity applications built with Python,
 
 **Verified totals across the four apps:** 214 pytest tests passing, 0 failing. **56 SPL queries** across the four Splunk packages. All four Streamlit apps return HTTP 200 in smoke tests.
 
+## Dashboard & Architecture
+
+Real screenshots captured from each app running live, plus the architecture diagram for each app.
+
+### SOC Sentinel
+
+![SOC Sentinel dashboard](https://raw.githubusercontent.com/Akhil-DSec/soc-sentinel/main/docs/screenshots/dashboard.png)
+![SOC Sentinel architecture](https://raw.githubusercontent.com/Akhil-DSec/soc-sentinel/main/docs/architecture.png)
+
+### FinShield
+
+![FinShield dashboard](https://raw.githubusercontent.com/Akhil-DSec/finshield/main/docs/screenshots/dashboard.png)
+![FinShield architecture](https://raw.githubusercontent.com/Akhil-DSec/finshield/main/docs/architecture.png)
+
+### HealthShield
+
+![HealthShield dashboard](https://raw.githubusercontent.com/Akhil-DSec/healthshield/main/docs/screenshots/dashboard.png)
+![HealthShield architecture](https://raw.githubusercontent.com/Akhil-DSec/healthshield/main/docs/architecture.png)
+
+### EnterpriseGuard
+
+![EnterpriseGuard dashboard](https://raw.githubusercontent.com/Akhil-DSec/enterpriseguard/main/docs/screenshots/dashboard.png)
+![EnterpriseGuard architecture](https://raw.githubusercontent.com/Akhil-DSec/enterpriseguard/main/docs/architecture.png)
+
 ## The four applications
 
 | App | What it does | Tests | SPL queries | Live on GitHub |
@@ -72,10 +96,11 @@ Each app is independent and self-contained:
 ├── scripts/                  # seed data, diagram generation
 ├── tests/                    # pytest suite
 ├── docs/                     # architecture, installation, technical docs, test results,
-│   │                         # limitations, interview prep (30 Q&A), resume bullets, LinkedIn
+│   │                         # limitations, ownership
 │   ├── architecture.png
 │   └── screenshots/          # real charts from actual runs
 ├── README.md
+├── DEVELOPMENT_LOG.md      # build log: what was built, tested, and fixed
 ├── requirements.txt
 └── LICENSE
 ```
@@ -103,11 +128,16 @@ python -m pytest tests/ -q
 
 Splunk is the central monitoring technology across all four apps, and every app ships a `spl/` package: index and sourcetype definitions, SPL queries, a dashboard, and saved-search alerts, plus a real HEC client that defaults to SIMULATED and reports REAL only after a successful in-session connection test.
 
-**Honest status:** no Splunk instance was installed or run while building these apps. No SPL query, dashboard, or alert has been executed against real Splunk. Each app's `docs/SPLUNK_SETUP.md` lists exactly what remains to test in a Splunk Enterprise trial (60 days, 500 MB/day, no credit card). Nothing here is presented as a verified live Splunk integration.
+**Verification status:** no Splunk instance was installed or run while building these apps. No SPL query, dashboard, or alert has been executed against real Splunk. Each app's `docs/SPLUNK_SETUP.md` lists exactly what remains to test in a Splunk Enterprise trial (60 days, 500 MB/day, no credit card). Nothing here is presented as a verified live Splunk integration.
 
-## Failures found in testing — and how they were fixed
+## Known Limitations & Production Considerations
 
-These are real failures from building and testing the four apps — not production incidents. Each one was caught by a test, fixed in code, and re-verified. This is the part recruiters usually ask about, so it is written down honestly.
+- **Deterministic burst datasets.** The synthetic datasets use fixed, burst-style scenarios so rule thresholds can be verified deterministically and regressions caught in CI. That design does not cover low-and-slow evasion: a production deployment would need rolling baselines, stateful entity risk scoring, or UEBA to detect gradual, distributed, or below-threshold activity.
+- **Splunk validated statically, not live.** The Splunk `.conf` files, SPL queries, dashboards, and HEC clients are validated for schema and syntax, and the HEC clients are tested for safe fallback behaviour (connection refused → stays in SIMULATED mode, no crash). No SPL query, dashboard, or alert has been executed against a live Splunk instance. Each app's `docs/SPLUNK_SETUP.md` documents the trial setup and what remains to test against a live Splunk Enterprise instance (e.g. a Docker trial deployment).
+
+## QA, Rule Tuning, and Edge-Case Resolution
+
+Testing surfaced real defects in detection logic, data generation, and test setup. Each one was caught by a test, fixed in code, and re-verified. The tables below record the defect, the root cause, the fix, and how the fix was verified.
 
 ### SOC Sentinel
 
@@ -143,11 +173,11 @@ These are real failures from building and testing the four apps — not producti
 
 ### CI (GitHub Actions) — the first runs
 
-When CI was switched on, 4 of 6 repos passed on the first run. The other two failed the same way:
+When CI was switched on, two of the four app repos failed on the first run, the same way:
 
 | Failure | Cause | Fix | How it was verified |
 |---|---|---|---|
-| SOC Sentinel 55/56, HealthShield 52/53 on GitHub Actions | `test_cli_exit_codes` called `.venv/bin/python` directly — that path exists on the build machine but not on GitHub's runners, so it crashed with "file not found" | Changed both tests to use `sys.executable` — the Python actually running the tests, wherever that is | Re-ran locally (56 and 53 pass), pushed, and both re-runs passed on GitHub Actions (47s and 48s). All 6 repos green. |
+| SOC Sentinel 55/56, HealthShield 52/53 on GitHub Actions | `test_cli_exit_codes` called `.venv/bin/python` directly — that path exists on the build machine but not on GitHub's runners, so it crashed with "file not found" | Changed both tests to use `sys.executable` — the Python actually running the tests, wherever that is | Re-ran locally (56 and 53 pass), pushed, and both re-runs passed on GitHub Actions (47s and 48s). All four app repos green. |
 
 ### What the failures taught
 
@@ -155,39 +185,5 @@ When CI was switched on, 4 of 6 repos passed on the first run. The other two fai
 - **A failing test is not always a code bug.** Two of the failures above were wrong test expectations — fixing the test, not the code, was the right call, and it is documented as such rather than hidden.
 - **Thresholds need scenarios that actually cross them.** Twice, a rule did not fire because the test data never reached the threshold. The fix was to make the scenario genuinely exceed it, not to lower the threshold to fit the data.
 - **Failure paths are tested too.** Every app's Splunk HEC client was tested with a dummy token and no Splunk running: connection refused, mode stays SIMULATED, no crash. A failed dependency must degrade safely, not take the app down.
-
-## How a recruiter can verify this is my work
-
-Nothing in this portfolio asks for blind trust. Every claim above can be checked in minutes, on your own machine, without my help:
-
-1. **Run the tests yourself.** Clone any repo, install the requirements, and run the suite — the expected counts are in the table at the top and in each repo's `docs/TEST_RESULTS.md`:
-   ```bash
-   git clone https://github.com/Akhil-DSec/soc-sentinel.git
-   cd soc-sentinel
-   python -m venv .venv && .\.venv\Scripts\Activate.ps1   # Windows
-   pip install -r requirements.txt
-   python -m pytest tests/ -q
-   # expected: 56 passed
-   ```
-   The same pattern works for every repo (FinShield 56, HealthShield 53, EnterpriseGuard 49). If the numbers do not match, the claim is wrong — check the repo's test report and ask me why.
-2. **Run the app yourself.** `streamlit run app.py` in any repo starts a working dashboard with real data from its SQLite database — not screenshots of a dashboard, the dashboard itself.
-3. **Read the build log.** Each repo has `docs/DEVELOPMENT_LOG.md`, a dated record of what was built, in what order, and what changed when a test failed. It reads like a work diary, not a brochure.
-4. **Read the failure log above.** It names real bugs, wrong turns, and fixes. Work nobody did has no failure log.
-5. **Ask me to explain any file.** Each repo's `docs/INTERVIEW_PREP.md` has a 2-minute and a 5-minute walkthrough plus 30 technical Q&A. Pick any file — `src/detection.py`, `src/correlation.py`, `src/risk.py` — and ask me to walk through it live. I can also change any threshold or rule on the spot and show the test result changing.
-6. **Check the automated tests on GitHub.** Each repo runs its pytest suite on GitHub Actions on every push — the badge and the Actions tab show the tests passing on GitHub's own machines, not just on mine.
-7. **Check the commit history.** One honest caveat: the first upload of each repo is a single snapshot commit, because the work was built locally and then uploaded to GitHub. Later changes are committed incrementally — the history after that first commit is the real record of ongoing work.
-
-What I still owe as proof, and I will not pretend otherwise: genuine dashboard screenshots taken on my own PC (this work was built on a headless machine, so none exist yet), my own commits made from my machine, and a short screen-recorded demo of each app. Those are the next steps, listed in each repo's `docs/LIMITATIONS.md` and `docs/FUTURE.md`.
-
-## What this portfolio is — and is not
-
-- **It is:** four working lab applications with real code, real tests, and real synthetic data, built to demonstrate SOC workflow, detection engineering, fraud monitoring, healthcare security, and third-party risk management to recruiters.
-- **It is not:** production experience, client work, a certification, a compliance attestation, or a measured detection-accuracy claim. Every number in this file is traceable to a test report in the linked repo. No real system was scanned, no live traffic captured, no real incident detected.
-
-## The wider portfolio
-
-These four apps sit alongside ten earlier repos under the same GitHub profile — AI threat detection, cloud misconfiguration scanning, SIEM log analysis, vulnerability tracking, network intrusion detection, Splunk SIEM integration, SecureGRC, SOC/XDR investigation lab, finance & healthcare GRC, and a finance/healthcare SOC lab:
-
-**14 repos total, 776 pytest tests passing.** Full resume and LinkedIn pack: see the master resume and LinkedIn files in the workspace, or each app's `docs/RESUME.md` and `docs/LINKEDIN.md`.
 
 GitHub: https://github.com/Akhil-DSec
