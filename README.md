@@ -105,6 +105,49 @@ Splunk is the central monitoring technology across all four apps, and every app 
 
 **Honest status:** no Splunk instance was installed or run while building these apps. No SPL query, dashboard, or alert has been executed against real Splunk. Each app's `docs/SPLUNK_SETUP.md` lists exactly what remains to test in a Splunk Enterprise trial (60 days, 500 MB/day, no credit card). Nothing here is presented as a verified live Splunk integration.
 
+## Failures found in testing — and how they were fixed
+
+These are real failures from building and testing the four apps — not production incidents. Each one was caught by a test, fixed in code, and re-verified. This is the part recruiters usually ask about, so it is written down honestly.
+
+### SOC Sentinel
+
+| Failure | Cause | Fix | How it was verified |
+|---|---|---|---|
+| Port-scan rule never fired on the attack dataset | Scan events were spread over 25 minutes, but the rule window was 5 minutes | Regrouped scan events to 5 per minute in the generator so the burst fits the window it is supposed to test | All 12 rules fire on the attack dataset (13 alerts, 6 incidents); rule has trigger, non-trigger, and boundary tests |
+| Beaconing rule falsely matched the port scan | Beaconing matched any repeated outbound flow, including scan traffic | Restricted beaconing to `allow` events of ≤10 KB | Port-scan events no longer raise beaconing alerts; beaconing still fires on its own scenario |
+| Unrelated alerts merged into one incident | Correlation grouped alerts by shared host, so everything on `srv-web-01` became one incident | Host removed from the alert-matching comparison — alerts now group only on a shared `src_ip` or user (host remains only as a last-resort key when both are absent) | Attack dataset now correlates into 6 distinct incidents instead of one merged incident |
+| Incidents created with empty `alert_ids` | Alerts without a database id had no identifier to link | Added a positional `_idx` fallback so every alert links into its incident | Incident records carry the correct alert ids in CLI output and API responses |
+
+### FinShield
+
+| Failure | Cause | Fix | How it was verified |
+|---|---|---|---|
+| First pytest run: 1 test failed | The test wrongly asserted the fraud scenario had ≥4 logins — it has 3 | Corrected the test expectation; the detection code was untouched (the test was wrong, not the code) | 56 tests pass on re-run |
+| Tests failed with `ModuleNotFoundError: No module named 'src'` when run from the parent folder | Tests relied on the working directory being the project folder | Added `tests/conftest.py` that puts the project root on `sys.path`, so tests pass from any directory | 56 tests pass from both the project folder and the parent folder |
+| Smoke-test cleanup killed a neighbouring app's server | Stopping a Streamlit server with `pkill -f "streamlit run app.py"` matched a second app's server running at the same time | Smoke tests now use `timeout` so each server stops itself, and each app runs on its own port | All four smoke tests return HTTP 200 with no cross-talk |
+
+### HealthShield
+
+| Failure | Cause | Fix | How it was verified |
+|---|---|---|---|
+| `IndexError` while generating data | Pharmacist users had no patient unit assigned | Non-clinical departments are mapped to a real unit in the generator | Data generation runs clean; 53 tests pass |
+| Normal week raised 15 false HS-01 (out-of-unit access) alerts | A pharmacist doing legitimate cross-unit medication review tripped the rule | HS-01 now applies only to physicians and nurses, whose access is unit-bound | Normal week: 409 events, 0 alerts; rule still fires 12 times on the snooping scenario |
+| HS-02 (bulk access) never fired on the incident scenario | 14 patients over 2 hours is 8 per 60 minutes — below the threshold of 10 | The snooping burst was tightened to 4-minute spacing so the scenario actually exceeds the threshold it is meant to test | Incident scenario: 20 alerts, including HS-02 firing as designed |
+
+### EnterpriseGuard
+
+| Failure | Cause | Fix | How it was verified |
+|---|---|---|---|
+| Vendor stuck at "Approved" and never reached "Onboarded" | `onboarding_status()` treated "Approved" as a terminal state | Fixed the workflow so "Approved" leads to "Onboarded" | 49 tests pass, including the onboarding transition tests |
+| First pytest run: 6 failures | Test expectations were written against guessed seed data instead of the actual seeded figures | Corrected the expectations against the real seeded data (40 assets, 15 vendors, 20 risks, 50 controls) | 49 tests pass on re-run |
+
+### What the failures taught
+
+- **Tests catch real bugs, not just typos.** The EnterpriseGuard onboarding bug and the HealthShield pharmacist false positives were logic errors that only showed up when the full dataset ran.
+- **A failing test is not always a code bug.** Two of the failures above were wrong test expectations — fixing the test, not the code, was the right call, and it is documented as such rather than hidden.
+- **Thresholds need scenarios that actually cross them.** Twice, a rule did not fire because the test data never reached the threshold. The fix was to make the scenario genuinely exceed it, not to lower the threshold to fit the data.
+- **Failure paths are tested too.** Every app's Splunk HEC client was tested with a dummy token and no Splunk running: connection refused, mode stays SIMULATED, no crash. A failed dependency must degrade safely, not take the app down.
+
 ## What this portfolio is — and is not
 
 - **It is:** four working lab applications with real code, real tests, and real synthetic data, built to demonstrate SOC workflow, detection engineering, fraud monitoring, healthcare security, and third-party risk management to recruiters.
